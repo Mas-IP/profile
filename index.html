@@ -34,6 +34,13 @@ main { min-height: calc(100dvh - 86px); padding: 38px 0 28px; }
   border-radius: 50%; object-fit: cover; background: #252525;
   border: 1px solid var(--border);
 }
+.avatar-fallback {
+  width: 104px; height: 104px; display: grid; place-items: center;
+  margin: 0 auto 17px; border-radius: 50%;
+  background: #252525; border: 1px solid var(--border);
+  color: #a3a3a3; font-size: 30px; font-weight: 700; letter-spacing: 1px;
+  user-select: none;
+}
 h1 { margin: 0; font-size: 25px; line-height: 1.25; font-weight: 700; letter-spacing: -.5px; }
 .bio { max-width: 390px; margin: 10px auto 28px; color: var(--muted); font-size: 14px; }
 .menu, .view-list { display: grid; gap: 11px; }
@@ -88,7 +95,8 @@ footer { border-top: 1px solid var(--border); padding: 15px 0 20px; color: #9292
 }
 @media (max-width: 420px) {
   main { padding-top: 27px; }
-  .avatar { width: 94px; height: 94px; }
+  .avatar, .avatar-fallback { width: 94px; height: 94px; }
+  .avatar-fallback { font-size: 27px; }
   h1 { font-size: 23px; }
   .link-card { min-height: 68px; padding: 12px; gap: 11px; }
   .symbol { width: 39px; height: 39px; flex-basis: 39px; }
@@ -177,14 +185,63 @@ if (siteDescEl && SITE_CONFIG.description) {
   siteDescEl.textContent = `${SITE_CONFIG.description} Temukan komunitas, saluran, dan media sosial ${SITE_CONFIG.name}.`;
 }
 
-if (SITE_CONFIG.profileImage) {
-  profileImage.src = SITE_CONFIG.profileImage;
-  profileImage.alt = "Foto profil " + SITE_CONFIG.name;
-  profileImage.addEventListener("error", () => { profileImage.hidden = true; }, { once: true });
-} else {
+/* ============================================================
+   FOTO PROFIL — dengan retry + fallback + diagnosa
+   ============================================================ */
+function showAvatarFallback(reason) {
+  console.warn("[MAS-IP] Foto profil gagal dimuat. Alasan:", reason);
+  console.warn("[MAS-IP] URL yang dicoba:", SITE_CONFIG.profileImage);
+
   profileImage.hidden = true;
+  profileImage.removeAttribute("src");
+
+  // hindari duplikasi fallback
+  if (document.getElementById("avatar-fallback")) return;
+
+  const fallback = document.createElement("div");
+  fallback.id = "avatar-fallback";
+  fallback.className = "avatar-fallback";
+  fallback.setAttribute("aria-label", "Foto profil " + (SITE_CONFIG.name || "MAS-IP"));
+  fallback.textContent = (SITE_CONFIG.name || "MI").slice(0, 2).toUpperCase();
+  profileImage.parentNode.insertBefore(fallback, profileImage);
 }
 
+function loadProfileImage(url) {
+  if (!url) {
+    showAvatarFallback("profileImage kosong di config.js");
+    return;
+  }
+
+  let retried = false;
+
+  profileImage.addEventListener("load", () => {
+    // deteksi gambar "kosong" (200 tapi 0 byte)
+    if (profileImage.naturalWidth === 0) {
+      showAvatarFallback("Gambar 0 byte / rusak");
+      return;
+    }
+    console.info("[MAS-IP] Foto profil berhasil dimuat:", url);
+  });
+
+  profileImage.addEventListener("error", () => {
+    if (!retried) {
+      retried = true;
+      console.warn("[MAS-IP] Gagal load, coba ulang dengan cache-bust...");
+      const sep = url.includes("?") ? "&" : "?";
+      profileImage.src = url + sep + "t=" + Date.now();
+      return;
+    }
+    showAvatarFallback("Gagal load setelah retry (404 / CORS / URL salah)");
+  });
+
+  profileImage.src = url;
+}
+
+loadProfileImage(SITE_CONFIG.profileImage);
+
+/* ============================================================
+   ROUTING & KARTU
+   ============================================================ */
 const categories = {
   grup: {
     title: "Grup",
