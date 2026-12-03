@@ -6,7 +6,8 @@
 const SITE_CONFIG = {
   name: "MAS-IP",
   description: "Tempat berkumpul dan Sharing.",
-  profileImage: "./profile.jpg",
+profileImage: "https://raw.githubusercontent.com/Mas-IP/Storage/main/image/image_1796307309129.jpg", //"./profile.jpg",
+   
 
   groups: [
     {
