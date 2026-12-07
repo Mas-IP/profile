@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jadikanAkuYangKedua.ts</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#000;
+    background-image:radial-gradient(ellipse at center, #0a140a 0%, #000 75%);
+    color:#33ff66;
+    font-family:'JetBrains Mono', 'Courier New', monospace;
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:16px;
+  }
+  body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:10;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px);
+  }
+  .window {
+    width:100%; max-width:760px; background:#050805;
+    border:1px solid #1a3d1a; border-radius:8px; overflow:hidden;
+    box-shadow:0 0 40px rgba(51,255,102,.15), 0 20px 60px rgba(0,0,0,.8);
+  }
+  .titlebar {
+    background:#0d1a0d; padding:10px 14px;
+    display:flex; align-items:center; gap:8px; font-size:13px;
+    border-bottom:1px solid #1a3d1a;
+  }
+  .dot { width:12px; height:12px; border-radius:50%; }
+  .red{background:#ff5f56} .yellow{background:#ffbd2e} .green{background:#27c93f}
+  .filename { margin-left:8px; color:#7dd87d; }
+  .editor {
+    padding:18px 20px; font-size:14px; line-height:1.7;
+    min-height:430px; overflow-x:auto;
+    text-shadow:0 0 6px rgba(51,255,102,.5);
+  }
+  .line { white-space:pre; }
+  .kw{color:#ff79c6} .fn{color:#50fa7b} .str{color:#f1fa8c}
+  .prop{color:#8be9fd} .punc{color:#6272a4}
+  .cursor {
+    display:inline-block; width:9px; height:16px;
+    background:#33ff66; vertical-align:-2px;
+    box-shadow:0 0 8px rgba(51,255,102,.8);
+    animation:blink 0.8s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity:0; } }
+  .terminal {
+    background:#020402; border-top:1px dashed #1a3d1a;
+    padding:14px 20px; font-size:13px; line-height:1.8; display:none;
+    text-shadow:0 0 6px rgba(51,255,102,.4);
+  }
+  .err{color:#ff5555} .warn{color:#f1fa8c} .ok{color:#50fa7b}
+  .prompt{color:#66ccff} .dim{color:#8a8a8a}
+  .controls { display:flex; gap:8px; justify-content:center; margin-top:16px; }
+  button {
+    padding:10px 18px; background:#0d1a0d; color:#33ff66;
+    border:1px solid #33ff66; border-radius:4px;
+    font-family:inherit; font-weight:bold; cursor:pointer; font-size:14px;
+  }
+  button:hover { background:#33ff66; color:#000; }
+  button.small { border-color:#1a3d1a; color:#7dd87d; }
+
+  /* popup saluran */
+  .popup-overlay {
+    position:fixed; inset:0; z-index:20;
+    background:rgba(0,0,0,.75);
+    display:none; align-items:center; justify-content:center;
+    padding:16px;
+  }
+  .popup-overlay.show { display:flex; animation:fadeIn .4s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .popup {
+    width:100%; max-width:380px;
+    background:#050805; border:1px solid #33ff66; border-radius:8px;
+    box-shadow:0 0 40px rgba(51,255,102,.35), 0 20px 60px rgba(0,0,0,.8);
+    overflow:hidden; text-align:center;
+    animation:popIn .35s ease;
+  }
+  @keyframes popIn {
+    from { transform:scale(.92) translateY(10px); opacity:0; }
+    to   { transform:scale(1) translateY(0); opacity:1; }
+  }
+  .popup-bar {
+    background:#0d1a0d; padding:8px 12px;
+    display:flex; align-items:center; gap:8px; font-size:12px;
+    border-bottom:1px solid #1a3d1a; color:#7dd87d; text-align:left;
+  }
+  .popup-body { padding:26px 22px 22px; }
+  .popup-icon { font-size:44px; margin-bottom:10px; }
+  .popup-title { font-size:17px; font-weight:bold; color:#33ff66; margin-bottom:6px;
+    text-shadow:0 0 8px rgba(51,255,102,.6); }
+  .popup-text { font-size:13px; color:#8a8a8a; line-height:1.6; margin-bottom:18px; }
+  .popup-btn {
+    display:block; padding:12px; border-radius:4px;
+    background:#25d366; color:#000; font-weight:bold; font-size:14px;
+    text-decoration:none; font-family:inherit;
+  }
+  .popup-btn:hover { background:#33ff66; }
+  .popup-close {
+    margin-top:12px; background:none; border:none; color:#8a8a8a;
+    font-size:12px; cursor:pointer; font-family:inherit; padding:4px;
+  }
+  .popup-close:hover { background:none; color:#33ff66; }
+</style>
+</head>
+<body>
+<div>
+  <div class="window">
+    <div class="titlebar">
+      <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+      <span class="filename">astrid@hati: ~/jadikanAkuYangKedua.ts</span>
+    </div>
+    <div class="editor" id="editor"></div>
+    <div class="terminal" id="terminal"></div>
+  </div>
+  <div class="controls">
+    <button id="playBtn">▶ ./putar</button>
+    <button class="small" onclick="restart()">↻ ulang</button>
+  </div>
+</div>
+
+<div class="popup-overlay" id="popupOverlay">
+  <div class="popup">
+    <div class="popup-bar">
+      <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+      <span>saluran.ts</span>
+    </div>
+    <div class="popup-body">
+      <div class="popup-icon">📢</div>
+      <div class="popup-title">Ikuti Saluran Mas-IP</div>
+      <div class="popup-text">Dapatkan update terbaru langsung di saluran WhatsApp saya..</div>
+      <a class="popup-btn" href="https://whatsapp.com/channel/0029VbCH7xYAu3aFuRqPiI1O" target="_blank" rel="noopener">Buka WhatsApp</a>
+      <button class="popup-close" onclick="closePopup()">tutup ×</button>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="auto"
+  src="https://raw.githubusercontent.com/Mas-IP/Storage/main/audio/audio_1796612578436.mp3"></audio>
+<audio id="audioEnd" preload="auto" crossorigin="anonymous"
+  src="https://raw.githubusercontent.com/Mas-IP/Storage/main/audio/audio_1796616443925.mp3"></audio>
+
+<script>
+// Blok if pertama cepat, jeda napas, lalu melambat sampai akhir
+const lines = [
+  { start: 0.0,  end: 1.0,  html: '<span class="kw">async function</span> <span class="fn">jadikanAkuYangKedua</span><span class="punc">() {</span>' },
+  { start: 1.0,  end: 2.9,  html: '  <span class="kw">if</span> <span class="punc">(</span>dia<span class="punc">.</span><span class="prop">cintaimu</span><span class="punc">) {</span>' },
+  { start: 2.9,  end: 5.3,  html: '    <span class="fn">melebihi</span><span class="punc">(</span>cintaku<span class="punc">.</span><span class="prop">padamu</span><span class="punc">);</span>' },
+  { start: 5.3,  end: 7.0,  html: '    aku<span class="punc">.</span><span class="fn">pasti</span><span class="punc">(</span><span class="str">"rela"</span><span class="punc">);</span>' },
+  { start: 7.0,  end: 10.8, html: '    untuk<span class="punc">.</span><span class="fn">melepasmu</span><span class="punc">();</span>' },
+  { start: 10.8, end: 12.8, html: '    walau<span class="punc">.</span><span class="fn">kuTahu</span><span class="punc">(</span><span class="str">"ku kan terluka"</span><span class="punc">);</span>' },
+  { start: 12.8, end: 13.2, html: '  <span class="punc">}</span>' },
+  // jeda napas 13.2 – 13.4
+  { start: 13.4, end: 17.0, html: '  <span class="kw">if</span> <span class="punc">(</span>jikalau<span class="punc">.</span><span class="fn">semua</span><span class="punc">(</span>berbeda<span class="punc">)) {</span>' },
+  { start: 17.0, end: 20.6, html: '    kau<span class="punc">.</span><span class="fn">bukanlah</span><span class="punc">(</span>orang<span class="punc">.</span><span class="prop">yangKupuja</span><span class="punc">)</span>' },
+  { start: 20.6, end: 22.9, html: '    <span class="fn">tetapi</span><span class="punc">(</span>hatiku<span class="punc">)</span>' },
+  { start: 22.9, end: 25.6, html: '      <span class="punc">.</span><span class="fn">telah</span><span class="punc">(</span>memilihmu<span class="punc">);</span>' },
+  { start: 25.6, end: 29.4, html: '    walau<span class="punc">.</span><span class="fn">kauTakMungkin</span><span class="punc">(</span>tinggalkannya<span class="punc">);</span>' },
+  { start: 29.4, end: 29.9, html: '  <span class="punc">}</span>' },
+  // jeda napas sebelum await 29.9 – 30.0
+  { start: 30.0, end: 32.6, html: '  <span class="kw">await</span> jadikan<span class="punc">.</span><span class="fn">aku</span><span class="punc">(</span><span class="str">"yang kedua"</span><span class="punc">);</span>' },
+  // napas dikit 32.6 – 32.9, kursor diam
+  { start: 32.9, end: 35.5, html: '  <span class="fn">buatlah</span><span class="punc">.</span><span class="fn">diriku</span><span class="punc">(</span><span class="str">"bahagia"</span><span class="punc">);</span>' },
+  // napas dikit 35.5 – 36.1, kursor diam
+  { start: 36.1, end: 38.9, html: '  walaupun<span class="punc">.</span><span class="fn">kau</span><span class="punc">(</span>takkan<span class="punc">,</span> pernah<span class="punc">);</span>' },
+  { start: 38.9, end: 41.6, html: '  <span class="kw">return</span> <span class="fn">kuMiliki</span><span class="punc">(</span><span class="str">"selamanya"</span><span class="punc">);</span>' },
+  { start: 41.6, end: 42.2, html: '<span class="punc">}</span>' },
+];
+
+const termLines = [
+  '<span class="err">galat</span> <span class="dim">brs 6:</span> <span class="err">hati terluka (tak tertangani)</span>',
+  '<span class="warn">awas</span> <span class="dim">brs 12:</span> <span class="warn">konflik — dia sudah dimiliki</span>',
+  '<span class="err">galat</span> <span class="dim">brs 16:</span> <span class="err">kepemilikan tak terdefinisi</span>',
+  '<span class="prompt">~/astrid →</span> <span class="dim">bun run</span> <span class="ok">jadikanAkuYangKedua.ts</span>',
+  '<span class="ok">✓ selesai —</span> <span class="dim">status:</span> <span class="ok">tersimpan sebagai yang kedua ♥</span>',
+  '<span class="warn">proses keluar dengan kode 2</span> <span class="err">(tetap bertahan)</span>',
+];
+
+const audio = document.getElementById('audio');
+const audioEnd = document.getElementById('audioEnd');
+const editor = document.getElementById('editor');
+const terminal = document.getElementById('terminal');
+const playBtn = document.getElementById('playBtn');
+const popupOverlay = document.getElementById('popupOverlay');
+let termShown = false;
+let endTimer = null;
+
+// perbesar suara VN lewat gain (volume biasa mentok 1.0)
+let audioCtx = null;
+function boostEnd() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const source = audioCtx.createMediaElementSource(audioEnd);
+  const gain = audioCtx.createGain();
+  gain.gain.value = 1.8; // 1.8x lebih besar, ubah sesukamu
+  const comp = audioCtx.createDynamicsCompressor(); // cegah pecah/clipping
+  source.connect(gain).connect(comp).connect(audioCtx.destination);
+}
+
+const plain = html => {
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  return d.textContent;
+};
+lines.forEach(l => l.text = plain(l.html));
+
+function closePopup() {
+  popupOverlay.classList.remove('show');
+}
+// klik di luar popup juga menutup
+popupOverlay.addEventListener('click', e => {
+  if (e.target === popupOverlay) closePopup();
+});
+
+function render() {
+  const t = audio.currentTime;
+  let html = '';
+  let typing = false;
+  for (const l of lines) {
+    if (t >= l.end) {
+      html += `<div class="line">${l.html}</div>`;
+    } else if (t >= l.start) {
+      const progress = (t - l.start) / (l.end - l.start);
+      const count = Math.floor(progress * l.text.length);
+      const partial = l.text.slice(0, count).replace(/</g, '&lt;');
+      html += `<div class="line">${partial}<span class="cursor"></span></div>`;
+      typing = true;
+      break;
+    } else break;
+  }
+  // saat jeda napas, kursor berkedip di baris kosong berikutnya
+  if (!typing && t > 0 && t < lines[lines.length - 1].end) {
+    html += '<div class="line"><span class="cursor"></span></div>';
+  }
+  editor.innerHTML = html;
+
+  const last = lines[lines.length - 1];
+  if (t >= last.end && !termShown) {
+    termShown = true;
+    terminal.style.display = 'block';
+    termLines.forEach((line, i) => {
+      setTimeout(() => {
+        const div = document.createElement('div');
+        div.innerHTML = line;
+        terminal.appendChild(div);
+      }, i * 450);
+    });
+    // terminal selesai, jeda 1,5 detik, baru VN bunyi + popup saluran muncul
+    endTimer = setTimeout(() => {
+      audioEnd.currentTime = 0;
+      audioEnd.play();
+      popupOverlay.classList.add('show');
+    }, termLines.length * 450 + 1500);
+  }
+  if (t < last.end && termShown) {
+    termShown = false;
+    terminal.style.display = 'none';
+    terminal.innerHTML = '';
+    clearTimeout(endTimer);
+    audioEnd.pause();
+    audioEnd.currentTime = 0;
+    closePopup();
+  }
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+playBtn.onclick = () => {
+  boostEnd();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audio.paused) { audio.play(); playBtn.textContent = '⏸ jeda'; }
+  else { audio.pause(); audioEnd.pause(); playBtn.textContent = '▶ ./putar'; }
+};
+audio.onended = () => playBtn.textContent = '▶ ./putar';
+
+function restart() {
+  boostEnd();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  clearTimeout(endTimer);
+  audioEnd.pause();
+  audioEnd.currentTime = 0;
+  closePopup();
+  audio.currentTime = 0;
+  audio.play();
+  playBtn.textContent = '⏸ jeda';
+}
+</script>
+</body>
+</html>
