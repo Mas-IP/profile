@@ -1,0 +1,1528 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bubble Sort Visualizer</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    color-scheme: dark;
+    --bg: #000;
+    --panel: #090909;
+    --border: #222;
+    --text: #ededed;
+    --muted: #777;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #60a5fa;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+    overflow-x: hidden;
+}
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: auto;
+}
+
+/* HEADER */
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #333;
+    border-radius: 10px;
+    font-size: 19px;
+}
+
+.brand-name {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.brand-subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+.status {
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+/* PANEL */
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.panel-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.panel-description {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.section-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* INPUT */
+
+.input-area {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.input-wrapper {
+    flex: 1;
+    min-width: 0;
+}
+
+.input-wrapper label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 7px;
+}
+
+input,
+select {
+    width: 100%;
+    height: 42px;
+    background: #111;
+    color: white;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 0 12px;
+    outline: none;
+    font-size: 14px;
+}
+
+input:focus,
+select:focus {
+    border-color: #666;
+}
+
+button {
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #171717;
+    color: white;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.15s, border 0.15s;
+}
+
+button:hover {
+    background: #252525;
+    border-color: #555;
+}
+
+button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+button.primary {
+    background: #ededed;
+    color: #000;
+    border-color: #ededed;
+}
+
+button.primary:hover {
+    background: #fff;
+}
+
+button.danger {
+    color: var(--red);
+}
+
+/* ARRAY PREVIEW */
+
+.array-preview {
+    margin-top: 16px;
+    padding: 12px;
+    background: #050505;
+    border: 1px solid #1c1c1c;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.preview-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.preview-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 100px;
+    overflow: hidden;
+}
+
+.preview-item {
+    background: #151515;
+    border: 1px solid #222;
+    padding: 4px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #bbb;
+}
+
+/* STATISTICS */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.stat-card {
+    background: #090909;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    min-width: 0;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 8px;
+}
+
+.stat-value {
+    font-size: clamp(17px, 3vw, 24px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.stat-unit {
+    color: var(--muted);
+    font-size: 11px;
+    margin-left: 4px;
+}
+
+/* VISUALIZATION */
+
+.visualization-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.visualization {
+    --bar-count: 10;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    height: clamp(180px, 35vw, 340px);
+
+    display: grid;
+    grid-template-columns: repeat(
+        var(--bar-count),
+        minmax(0, 1fr)
+    );
+
+    align-items: end;
+    gap: 2px;
+
+    padding: 12px 6px 0;
+    overflow: hidden;
+
+    background: #000;
+    border: 1px solid #222;
+    border-radius: 10px;
+
+    contain: layout paint;
+}
+
+.bar-wrapper {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    overflow: hidden;
+}
+
+.bar {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+
+    height: 1%;
+    flex-shrink: 0;
+
+    background: #555;
+    border-radius: 3px 3px 0 0;
+
+    transition:
+        height 0.12s ease,
+        background 0.12s ease;
+}
+
+.bar.compare {
+    background: var(--blue);
+}
+
+.bar.swap {
+    background: var(--red);
+}
+
+.bar.sorted {
+    background: var(--green);
+}
+
+.bar-label {
+    flex-shrink: 0;
+    width: 100%;
+    font-size: 10px;
+    text-align: center;
+    color: #999;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.visualization.hide-labels .bar-label {
+    display: none;
+}
+
+/* ALGORITHM */
+
+.algorithm {
+    background: #050505;
+    border: 1px solid #222;
+    border-radius: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.algorithm pre {
+    padding: 18px;
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: #888;
+    white-space: pre;
+}
+
+.code-line {
+    display: block;
+    padding: 0 8px;
+    border-radius: 4px;
+}
+
+.code-line.active {
+    background: #1b1b1b;
+    color: #fff;
+}
+
+.code-keyword {
+    color: #c084fc;
+}
+
+.code-function {
+    color: #60a5fa;
+}
+
+.code-variable {
+    color: #e5e5e5;
+}
+
+.code-number {
+    color: #fbbf24;
+}
+
+/* SETTINGS */
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.setting {
+    min-width: 0;
+}
+
+.setting label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.setting select {
+    cursor: pointer;
+}
+
+.sound-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 42px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 0 12px;
+    background: #111;
+    font-size: 13px;
+}
+
+.toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    background: #333;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: 0.2s;
+    flex-shrink: 0;
+}
+
+.toggle.active {
+    background: #eee;
+}
+
+.toggle::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+}
+
+.toggle.active::after {
+    left: 19px;
+    background: black;
+}
+
+/* CONTROLS */
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.controls button {
+    flex: 1;
+    min-width: 100px;
+}
+
+.progress-container {
+    margin-top: 16px;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.progress-track {
+    width: 100%;
+    height: 4px;
+    background: #222;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #eee;
+    transition: width 0.1s;
+}
+
+/* FOOTER */
+
+.footer {
+    text-align: center;
+    color: #555;
+    font-size: 11px;
+    margin-top: 24px;
+    padding-bottom: 20px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    body {
+        padding: 14px;
+    }
+
+    .container {
+        max-width: 100%;
+    }
+
+    .header {
+        margin-bottom: 20px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .visualization {
+        height: clamp(180px, 55vw, 280px);
+        gap: 1px;
+        padding: 8px 3px 0;
+    }
+
+    .bar {
+        border-radius: 2px 2px 0 0;
+    }
+
+    .controls button {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 420px) {
+    body {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 12px;
+    }
+
+    .brand-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .brand-name {
+        font-size: 14px;
+    }
+
+    .brand-subtitle {
+        font-size: 10px;
+    }
+
+    .status {
+        font-size: 10px;
+        padding: 6px 8px;
+    }
+
+    .input-area {
+        gap: 7px;
+    }
+
+    .input-area button {
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .stat-card {
+        padding: 11px;
+    }
+
+    .stat-label {
+        font-size: 10px;
+    }
+
+    .settings-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .controls {
+        gap: 6px;
+    }
+
+    .controls button {
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .visualization {
+        height: 210px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="brand">
+            <div class="brand-icon">⌁</div>
+            <div>
+                <div class="brand-name">Bubble Sort</div>
+                <div class="brand-subtitle">Algorithm Visualizer</div>
+            </div>
+        </div>
+
+        <div class="status" id="status">
+            <span class="status-dot"></span>
+            Ready
+        </div>
+    </header>
+
+    <!-- ARRAY CONFIGURATION -->
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Array Configuration</div>
+                <div class="panel-description">
+                    Generate a randomized array of unique values
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <label for="arraySize">Number of values</label>
+                <input
+                    type="number"
+                    id="arraySize"
+                    value="10"
+                    min="2"
+                    max="2000"
+                    inputmode="numeric"
+                >
+            </div>
+
+            <button class="primary" id="generateBtn">
+                Generate
+            </button>
+        </div>
+
+        <div class="array-preview">
+            <div class="preview-label">Generated Array</div>
+            <div class="preview-values" id="preview"></div>
+        </div>
+    </section>
+
+    <!-- STATISTICS -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Comparisons</div>
+            <div class="stat-value" id="comparisons">0</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Swaps</div>
+            <div class="stat-value" id="swaps">0</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Array Size</div>
+            <div class="stat-value" id="arrayCount">10</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Speed</div>
+            <div class="stat-value">
+                <span id="currentSpeed">2</span>
+                <span class="stat-unit">×</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISUALIZATION -->
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Visualization</div>
+                <div class="panel-description">
+                    Real-time sorting process
+                </div>
+            </div>
+        </div>
+
+        <div class="visualization-wrapper">
+            <div class="visualization" id="visualization"></div>
+        </div>
+    </section>
+
+    <!-- ALGORITHM -->
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Algorithm</div>
+                <div class="panel-description">
+                    Bubble Sort implementation
+                </div>
+            </div>
+        </div>
+
+        <div class="algorithm">
+<pre><span class="code-line" id="line0"><span class="code-keyword">function</span> <span class="code-function">bubbleSort</span>(array) {</span>
+<span class="code-line" id="line1">    <span class="code-keyword">for</span> (i = 0; i &lt; array.length; i++) {</span>
+<span class="code-line" id="line2">        <span class="code-keyword">for</span> (j = 0; j &lt; array.length - i - 1; j++) {</span>
+<span class="code-line" id="line3">            <span class="code-keyword">if</span> (array[j] &gt; array[j + 1]) {</span>
+<span class="code-line" id="line4">                <span class="code-variable">swap</span>(array[j], array[j + 1]);</span>
+<span class="code-line" id="line5">            }</span>
+<span class="code-line" id="line6">        }</span>
+<span class="code-line" id="line7">    }</span>
+<span class="code-line" id="line8">    <span class="code-keyword">return</span> array;</span>
+<span class="code-line" id="line9">}</span></pre>
+        </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Settings</div>
+                <div class="panel-description">
+                    Configure animation and playback
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+
+            <div class="setting">
+                <label for="speedSelect">Animation Speed</label>
+                <select id="speedSelect"></select>
+            </div>
+
+            <div class="setting">
+                <label>Sound Effect</label>
+                <div class="sound-control">
+                    <span id="soundLabel">Enabled</span>
+                    <div class="toggle active" id="soundToggle"></div>
+                </div>
+            </div>
+
+            <div class="setting">
+                <label>Current State</label>
+                <select id="stateSelect" disabled>
+                    <option>Ready</option>
+                </select>
+            </div>
+
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+            <button class="primary" id="playBtn">▶ Play</button>
+            <button id="pauseBtn" disabled>Ⅱ Pause</button>
+            <button id="resetBtn">↻ Reset</button>
+        </div>
+
+        <!-- PROGRESS -->
+        <div class="progress-container">
+            <div class="progress-info">
+                <span>Progress</span>
+                <span id="progressText">0%</span>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="footer">
+        Bubble Sort Visualization
+    </div>
+
+</div>
+
+<script>
+/* =========================
+   DOM
+========================= */
+
+const visualization = document.getElementById('visualization');
+const arraySizeInput = document.getElementById('arraySize');
+const preview = document.getElementById('preview');
+
+const comparisonsDisplay = document.getElementById('comparisons');
+const swapsDisplay = document.getElementById('swaps');
+const arrayCountDisplay = document.getElementById('arrayCount');
+const currentSpeedDisplay = document.getElementById('currentSpeed');
+
+const speedSelect = document.getElementById('speedSelect');
+const soundToggle = document.getElementById('soundToggle');
+const soundLabel = document.getElementById('soundLabel');
+
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const generateBtn = document.getElementById('generateBtn');
+
+const statusDisplay = document.getElementById('status');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+
+/* =========================
+   STATE
+========================= */
+
+let array = [];
+let originalArray = [];
+
+let generator = null;
+let timer = null;
+
+let comparisons = 0;
+let swaps = 0;
+
+let speed = 1;
+let soundEnabled = true;
+
+let isRunning = false;
+let isFinished = false;
+
+let currentCompare = [];
+let currentSwap = [];
+
+let sortedCount = 0;
+
+let audioContext = null;
+let lastSoundTime = 0;
+
+/* =========================
+   ARRAY GENERATOR
+========================= */
+
+function generateArray(size) {
+    /*
+        Membuat angka unik 1 sampai size.
+        Tidak ada angka duplikat.
+
+        Contoh:
+        10 -> 1, 2, 3, ..., 10
+
+        Kemudian diacak menggunakan Fisher-Yates.
+    */
+
+    const values = Array.from(
+        { length: size },
+        (_, index) => index + 1
+    );
+
+    for (let i = values.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [values[i], values[j]] =
+            [values[j], values[i]];
+    }
+
+    return values;
+}
+
+/* =========================
+   INPUT
+========================= */
+
+function getSize() {
+    let size = parseInt(arraySizeInput.value);
+
+    if (isNaN(size)) {
+        size = 10;
+    }
+
+    size = Math.max(2, Math.min(2000, size));
+
+    arraySizeInput.value = size;
+
+    return size;
+}
+
+/* =========================
+   SPEED OPTIONS
+========================= */
+
+function updateSpeedOptions(size) {
+    /*
+        Setiap tambahan 5 data = tambahan 1x speed maksimal.
+
+        5 data  = 1x
+        10 data = 2x
+        15 data = 3x
+        20 data = 4x
+
+        Pilihan tetap bertingkat 0.5x.
+    */
+
+    const maxSpeed = Math.max(
+        0.5,
+        Math.floor(size / 5)
+    );
+
+    speedSelect.innerHTML = '';
+
+    for (
+        let value = 0.5;
+        value <= maxSpeed;
+        value += 0.5
+    ) {
+        const option = document.createElement('option');
+
+        option.value = value;
+        option.textContent = `${value}×`;
+
+        speedSelect.appendChild(option);
+    }
+
+    speed = maxSpeed;
+
+    speedSelect.value = speed;
+
+    currentSpeedDisplay.textContent = speed;
+}
+
+/* =========================
+   PREVIEW
+========================= */
+
+function updatePreview(values) {
+    preview.innerHTML = '';
+
+    values.forEach(value => {
+        const item = document.createElement('div');
+
+        item.className = 'preview-item';
+        item.textContent = value;
+
+        preview.appendChild(item);
+    });
+}
+
+/* =========================
+   VISUALIZATION
+========================= */
+
+function render() {
+    visualization.innerHTML = '';
+
+    const count = array.length;
+
+    visualization.style.setProperty(
+        '--bar-count',
+        count
+    );
+
+    visualization.dataset.count = count;
+
+    if (count > 30) {
+        visualization.classList.add('hide-labels');
+    } else {
+        visualization.classList.remove('hide-labels');
+    }
+
+    const maxValue = count || 1;
+
+    array.forEach((value, index) => {
+        const wrapper = document.createElement('div');
+
+        wrapper.className = 'bar-wrapper';
+
+        const bar = document.createElement('div');
+
+        bar.className = 'bar';
+
+        const height = Math.max(
+            2,
+            (value / maxValue) * 100
+        );
+
+        bar.style.height = `${height}%`;
+
+        if (currentCompare.includes(index)) {
+            bar.classList.add('compare');
+        }
+
+        if (currentSwap.includes(index)) {
+            bar.classList.add('swap');
+        }
+
+        if (isFinished || index >= count - sortedCount) {
+            bar.classList.add('sorted');
+        }
+
+        wrapper.appendChild(bar);
+
+        if (count <= 30) {
+            const label = document.createElement('div');
+
+            label.className = 'bar-label';
+            label.textContent = value;
+
+            wrapper.appendChild(label);
+        }
+
+        visualization.appendChild(wrapper);
+    });
+
+    comparisonsDisplay.textContent =
+        comparisons.toLocaleString();
+
+    swapsDisplay.textContent =
+        swaps.toLocaleString();
+
+    arrayCountDisplay.textContent =
+        array.length;
+
+    updateProgress();
+}
+
+/* =========================
+   PROGRESS
+========================= */
+
+function updateProgress() {
+    let percent = 0;
+
+    if (isFinished) {
+        percent = 100;
+    } else if (array.length > 1) {
+        percent = Math.min(
+            99,
+            Math.floor(
+                (sortedCount / array.length) * 100
+            )
+        );
+    }
+
+    progressBar.style.width = `${percent}%`;
+
+    progressText.textContent = `${percent}%`;
+}
+
+/* =========================
+   BUBBLE SORT
+========================= */
+
+function* bubbleSortSteps(arr) {
+    const n = arr.length;
+
+    for (let i = 0; i < n; i++) {
+        sortedCount = i;
+
+        for (let j = 0; j < n - i - 1; j++) {
+            comparisons++;
+
+            currentCompare = [j, j + 1];
+            currentSwap = [];
+
+            yield {
+                type: 'compare',
+                line: 3,
+                indices: [j, j + 1]
+            };
+
+            if (arr[j] > arr[j + 1]) {
+                [arr[j], arr[j + 1]] =
+                    [arr[j + 1], arr[j]];
+
+                swaps++;
+
+                currentSwap = [j, j + 1];
+
+                yield {
+                    type: 'swap',
+                    line: 4,
+                    indices: [j, j + 1]
+                };
+            }
+        }
+    }
+
+    sortedCount = n;
+
+    currentCompare = [];
+    currentSwap = [];
+
+    isFinished = true;
+
+    yield {
+        type: 'finished',
+        line: 8
+    };
+}
+
+/* =========================
+   ALGORITHM HIGHLIGHT
+========================= */
+
+function highlightLine(line) {
+    document.querySelectorAll('.code-line').forEach(el => {
+        el.classList.remove('active');
+    });
+
+    const target = document.getElementById(`line${line}`);
+
+    if (target) {
+        target.classList.add('active');
+    }
+}
+
+/* =========================
+   SOUND
+========================= */
+
+function playSound(type, value) {
+    if (!soundEnabled) return;
+
+    try {
+        if (!audioContext) {
+            audioContext = new (
+                window.AudioContext ||
+                window.webkitAudioContext
+            )();
+        }
+
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+
+        const now = audioContext.currentTime;
+
+        if (now - lastSoundTime < 0.025) {
+            return;
+        }
+
+        lastSoundTime = now;
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        if (type === 'swap') {
+            oscillator.frequency.value =
+                220 + value * 15;
+
+            oscillator.type = 'sine';
+        } else {
+            oscillator.frequency.value =
+                180 + value * 10;
+
+            oscillator.type = 'triangle';
+        }
+
+        gain.gain.setValueAtTime(
+            0.035,
+            now
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            now + 0.06
+        );
+
+        oscillator.start(now);
+        oscillator.stop(now + 0.06);
+
+    } catch (error) {
+        console.warn('Audio error:', error);
+    }
+}
+
+/* =========================
+   STATUS
+========================= */
+
+function setStatus(text, color = 'green') {
+    let dotColor = '#4ade80';
+
+    if (color === 'yellow') {
+        dotColor = '#facc15';
+    }
+
+    if (color === 'red') {
+        dotColor = '#f87171';
+    }
+
+    statusDisplay.innerHTML = `
+        <span class="status-dot"
+        style="background:${dotColor}"></span>
+        ${text}
+    `;
+}
+
+/* =========================
+   START SORTING
+========================= */
+
+function startSorting() {
+    stop();
+
+    const size = getSize();
+
+    array = generateArray(size);
+    originalArray = [...array];
+
+    comparisons = 0;
+    swaps = 0;
+
+    sortedCount = 0;
+
+    currentCompare = [];
+    currentSwap = [];
+
+    isFinished = false;
+
+    updateSpeedOptions(size);
+
+    updatePreview(array);
+
+    generator = bubbleSortSteps(array);
+
+    render();
+
+    setStatus('Running', 'yellow');
+
+    play();
+}
+
+/* =========================
+   PLAY
+========================= */
+
+function play() {
+    if (isRunning || isFinished || !generator) {
+        return;
+    }
+
+    isRunning = true;
+
+    playBtn.disabled = true;
+    pauseBtn.disabled = false;
+
+    setStatus('Running', 'yellow');
+
+    timer = setInterval(() => {
+        const result = generator.next();
+
+        if (result.done) {
+            finish();
+            return;
+        }
+
+        const step = result.value;
+
+        highlightLine(step.line);
+
+        if (step.type === 'compare') {
+            playSound(
+                'compare',
+                array[step.indices[0]]
+            );
+        }
+
+        if (step.type === 'swap') {
+            playSound(
+                'swap',
+                array[step.indices[0]]
+            );
+        }
+
+        if (step.type === 'finished') {
+            finish();
+            return;
+        }
+
+        render();
+
+    }, Math.max(1, 900 / speed));
+}
+
+/* =========================
+   PAUSE
+========================= */
+
+function pause() {
+    stop();
+
+    isRunning = false;
+
+    playBtn.disabled = false;
+    pauseBtn.disabled = true;
+
+    setStatus('Paused', 'yellow');
+}
+
+/* =========================
+   STOP
+========================= */
+
+function stop() {
+    if (timer) {
+        clearInterval(timer);
+        timer = null;
+    }
+
+    isRunning = false;
+}
+
+/* =========================
+   FINISH
+========================= */
+
+function finish() {
+    stop();
+
+    isFinished = true;
+    sortedCount = array.length;
+
+    currentCompare = [];
+    currentSwap = [];
+
+    render();
+
+    highlightLine(8);
+
+    playBtn.disabled = true;
+    pauseBtn.disabled = true;
+
+    setStatus('Completed');
+
+    progressBar.style.width = '100%';
+    progressText.textContent = '100%';
+}
+
+/* =========================
+   RESET
+========================= */
+
+function reset() {
+    stop();
+
+    array = [...originalArray];
+
+    generator = null;
+
+    comparisons = 0;
+    swaps = 0;
+
+    sortedCount = 0;
+
+    currentCompare = [];
+    currentSwap = [];
+
+    isFinished = false;
+
+    playBtn.disabled = false;
+    pauseBtn.disabled = true;
+
+    highlightLine(-1);
+
+    setStatus('Ready');
+
+    render();
+
+    updatePreview(array);
+
+    progressBar.style.width = '0%';
+    progressText.textContent = '0%';
+}
+
+/* =========================
+   GENERATE NEW ARRAY
+========================= */
+
+function generateNewArray() {
+    stop();
+
+    const size = getSize();
+
+    array = generateArray(size);
+    originalArray = [...array];
+
+    comparisons = 0;
+    swaps = 0;
+
+    sortedCount = 0;
+
+    currentCompare = [];
+    currentSwap = [];
+
+    generator = null;
+
+    isFinished = false;
+
+    playBtn.disabled = false;
+    pauseBtn.disabled = true;
+
+    updateSpeedOptions(size);
+
+    highlightLine(-1);
+
+    setStatus('Ready');
+
+    render();
+
+    updatePreview(array);
+
+    progressBar.style.width = '0%';
+    progressText.textContent = '0%';
+}
+
+/* =========================
+   EVENTS
+========================= */
+
+playBtn.addEventListener('click', () => {
+    if (!generator && !isFinished) {
+        startSorting();
+        return;
+    }
+
+    play();
+});
+
+pauseBtn.addEventListener('click', pause);
+
+resetBtn.addEventListener('click', reset);
+
+generateBtn.addEventListener('click', generateNewArray);
+
+arraySizeInput.addEventListener('change', () => {
+    getSize();
+
+    updateSpeedOptions(getSize());
+});
+
+speedSelect.addEventListener('change', () => {
+    speed = parseFloat(speedSelect.value);
+
+    currentSpeedDisplay.textContent = speed;
+
+    if (isRunning) {
+        pause();
+        play();
+    }
+});
+
+soundToggle.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+
+    soundToggle.classList.toggle(
+        'active',
+        soundEnabled
+    );
+
+    soundLabel.textContent =
+        soundEnabled ? 'Enabled' : 'Disabled';
+});
+
+/* =========================
+   INITIALIZATION
+========================= */
+
+array = generateArray(10);
+originalArray = [...array];
+
+updateSpeedOptions(array.length);
+
+render();
+
+updatePreview(array);
+
+setStatus('Ready');
+</script>
+
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"2ebad6a88a54442ea422c347b5b5778c","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"2ebad6a88a54442ea422c347b5b5778c","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
