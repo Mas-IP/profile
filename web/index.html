@@ -8,18 +8,46 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, sans-serif; padding: 16px; }
   .wrap { max-width: 700px; margin: 0 auto; }
-  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-  h1 { font-size: 20px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  h1 { font-size: 22px; }
   .wm { font-size: 11px; font-weight: 900; border: 1.5px solid #222; border-radius: 20px; padding: 4px 10px; }
   a { color: #000; text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .back { display: block; margin-bottom: 16px; font-size: 13px; color: #555; }
-  ul { list-style: none; border-top: 1px solid #ddd; }
-  li { border-bottom: 1px solid #ddd; }
-  li a { display: block; padding: 12px 4px; }
-  li b { font-size: 15px; display: block; }
-  li small { color: #888; font-size: 12px; }
-  .empty { padding: 20px 0; color: #888; }
+  .back { display: block; margin-bottom: 18px; font-size: 13px; color: #555; }
+  .back:hover { text-decoration: underline; }
+
+  ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 14px 14px 14px 16px;
+  }
+  li:hover { border-color: #222; }
+  li a.name { flex: 1; font-size: 16px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li a.name:hover { text-decoration: underline; }
+
+  .copy {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid #222;
+    border-radius: 20px;
+    padding: 7px 12px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .copy:active { background: #222; color: #fff; }
+  .copy.done { background: #222; color: #fff; }
+
+  .empty { padding: 20px 0; color: #888; text-align: center; }
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: #222; color: #fff; font-size: 13px;
+    padding: 10px 16px; border-radius: 20px; display: none;
+  }
 </style>
 </head>
 <body>
@@ -29,18 +57,20 @@
   <ul id="list"></ul>
   <div class="empty" id="status">Memuat...</div>
 </div>
+<div class="toast" id="toast">Link tersalin</div>
 
 <script>
-  const USER = 'mas-ip';
-  const REPO = 'mas-ip.github.io';
-  const PATH = 'profile/web';
+  const USER = 'Mas-IP';
+  const REPO = 'profile';
+  const PATH = 'web';
+  const DOMAIN = 'https://masipnrhmn.my.id/web';
 
   let seen = new Set();
   let first = true;
 
   async function getFolders(){
     let res = await fetch(`https://api.github.com/repos/${USER}/${REPO}/contents/${PATH}`);
-    if (!res.ok) throw new Error(res.status);
+    if (!res.ok) throw new Error('GitHub API ' + res.status);
     let data = await res.json();
     let folders = data.filter(d => d.type === 'dir');
 
@@ -53,6 +83,28 @@
     }
     folders.sort((a,b) => b.mtime - a.mtime);
     return folders;
+  }
+
+  async function salin(nama, btn){
+    let link = `${DOMAIN}/${nama}/`;
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch(e){
+      let ta = document.createElement('textarea');
+      ta.value = link; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    let lama = btn.textContent;
+    btn.textContent = 'Tersalin ✓';
+    btn.classList.add('done');
+    let toast = document.getElementById('toast');
+    toast.textContent = 'Link tersalin: ' + link;
+    toast.style.display = 'block';
+    setTimeout(() => {
+      btn.textContent = lama;
+      btn.classList.remove('done');
+      toast.style.display = 'none';
+    }, 1500);
   }
 
   async function load(){
@@ -69,7 +121,7 @@
 
       let baru = folders.filter(f => !seen.has(f.name));
       if (!first && baru.length){
-        location.href = `/profile/web/${baru[0].name}/`;
+        location.href = `/web/${baru[0].name}/`;
         return;
       }
 
@@ -78,10 +130,8 @@
 
       list.innerHTML = folders.map(f => `
         <li>
-          <a href="/profile/web/${f.name}/">
-            <b>${f.name}</b>
-            <small>${f.mtime ? new Date(f.mtime).toLocaleString('id-ID') : ''}</small>
-          </a>
+          <a class="name" href="/web/${f.name}/">${f.name}</a>
+          <button class="copy" onclick="salin('${f.name}', this)">Salin Link</button>
         </li>
       `).join('');
 

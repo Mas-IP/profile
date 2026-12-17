@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Random</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; padding: 16px; }
+  .wrap { max-width: 700px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  h1 { font-size: 20px; }
+  .wm { font-size: 11px; font-weight: 900; border: 1.5px solid #222; border-radius: 20px; padding: 4px 10px; }
+  a { color: #000; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .back { display: block; margin-bottom: 16px; font-size: 13px; color: #555; }
+  ul { list-style: none; border-top: 1px solid #ddd; }
+  li { border-bottom: 1px solid #ddd; }
+  li a { display: block; padding: 12px 4px; }
+  li b { font-size: 15px; display: block; }
+  li small { color: #888; font-size: 12px; }
+  .empty { padding: 20px 0; color: #888; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Web Random</h1><span class="wm">#Mas-IP</span></div>
+  <a class="back" href="/">← Balik ke Profile</a>
+  <ul id="list"></ul>
+  <div class="empty" id="status">Memuat...</div>
+</div>
+
+<script>
+  const USER = 'mas-ip';
+  const REPO = 'mas-ip.github.io';
+  const PATH = 'profile/web';
+
+  let seen = new Set();
+  let first = true;
+
+  async function getFolders(){
+    let res = await fetch(`https://api.github.com/repos/${USER}/${REPO}/contents/${PATH}`);
+    if (!res.ok) throw new Error(res.status);
+    let data = await res.json();
+    let folders = data.filter(d => d.type === 'dir');
+
+    for (let f of folders){
+      try {
+        let c = await fetch(`https://api.github.com/repos/${USER}/${REPO}/commits?path=${PATH}/${f.name}&per_page=1`);
+        let cj = await c.json();
+        f.mtime = cj[0] ? new Date(cj[0].commit.committer.date).getTime() : 0;
+      } catch(e){ f.mtime = 0; }
+    }
+    folders.sort((a,b) => b.mtime - a.mtime);
+    return folders;
+  }
+
+  async function load(){
+    try {
+      let folders = await getFolders();
+      let list = document.getElementById('list');
+      let status = document.getElementById('status');
+
+      if (!folders.length){
+        list.innerHTML = '';
+        status.textContent = 'Belum ada folder';
+        return;
+      }
+
+      let baru = folders.filter(f => !seen.has(f.name));
+      if (!first && baru.length){
+        location.href = `/profile/web/${baru[0].name}/`;
+        return;
+      }
+
+      folders.forEach(f => seen.add(f.name));
+      first = false;
+
+      list.innerHTML = folders.map(f => `
+        <li>
+          <a href="/profile/web/${f.name}/">
+            <b>${f.name}</b>
+            <small>${f.mtime ? new Date(f.mtime).toLocaleString('id-ID') : ''}</small>
+          </a>
+        </li>
+      `).join('');
+
+      status.textContent = '';
+    } catch(e){
+      document.getElementById('status').textContent = 'Gagal memuat: ' + e.message;
+    }
+  }
+
+  load();
+  setInterval(load, 30000);
+</script>
+</body>
+</html>
