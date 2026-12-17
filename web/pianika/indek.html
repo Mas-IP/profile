@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pianika Version Mobile</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; padding: 10px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  h1 { text-align: center; font-size: 22px; margin-bottom: 12px; }
+  h1 span { color: #2b7de0; }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 0 4px 6px;
+    color: #555;
+  }
+  .wm {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: #222;
+    border: 1.5px solid #222;
+    border-radius: 20px;
+    padding: 4px 10px;
+    background: transparent;
+  }
+
+  .pianika-body {
+    background: #2b7de0;
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .pianika {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 200px;
+    background: #000;
+    border-radius: 6px;
+    gap: 2px;
+    padding: 2px;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .white {
+    flex: 1;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 8px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+  }
+  .white.playing { background: #7ec0ff; }
+
+  .num {
+    font-size: 20px;
+    font-weight: 900;
+    position: relative;
+    line-height: 1;
+  }
+  .dot-top {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+  }
+  .dot-bottom {
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+  }
+  .name { font-size: 9px; color: #888; margin-top: 6px; }
+
+  .black {
+    position: absolute;
+    top: 2px;
+    height: 58%;
+    background: #000;
+    border-radius: 0 0 5px 5px;
+    cursor: pointer;
+    z-index: 2;
+    touch-action: none;
+  }
+  .black.playing { background: #7ec0ff; }
+
+  @media (max-width: 768px) {
+    .pianika { height: 220px; }
+    .num { font-size: 16px; }
+  }
+  @media (min-width: 769px) {
+    .pianika { height: 230px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Pianika <span>Version Mobile</span></h1>
+
+  <div class="top">
+    <span>MELODIKA • 32 KEYS</span>
+    <span class="wm">#Mas-IP</span>
+  </div>
+
+  <div class="pianika-body">
+    <div class="pianika" id="pianika"></div>
+  </div>
+</div>
+
+<script>
+  let ctx = null;
+  let master = null;
+  let aktif = {};
+  let pointerMap = {};
+
+  const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const ANGKA = { F:'4', G:'5', A:'6', B:'7', C:'1', D:'2', E:'3' };
+
+  function freq(midi){
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  function isHitam(midi){
+    return [1,3,6,8,10].includes(midi % 12);
+  }
+
+  let notes = [];
+  for (let m = 53; m <= 84; m++){
+    let nama = NAMES[m % 12];
+    notes.push({
+      midi: m,
+      nama: nama + (Math.floor(m / 12) - 1),
+      base: nama,
+      hitam: isHitam(m),
+      freq: freq(m),
+      angka: ANGKA[nama],
+      titik: m < 60 ? 'bawah' : (m >= 72 && m < 84 ? 'atas' : (m === 84 ? 'atas2' : ''))
+    });
+  }
+
+  let piano = document.getElementById('pianika');
+  let putih = notes.filter(n => !n.hitam);
+  let posisiPutih = {};
+  putih.forEach((n, i) => posisiPutih[n.midi] = i);
+
+  putih.forEach(n => {
+    let el = document.createElement('div');
+    el.className = 'white';
+    let dot = '';
+    if (n.titik === 'bawah') dot = '<span class="dot-bottom">•</span>';
+    if (n.titik === 'atas') dot = '<span class="dot-top">•</span>';
+    if (n.titik === 'atas2') dot = '<span class="dot-top">••</span>';
+    el.innerHTML = '<div class="num">' + dot + n.angka + '</div><div class="name">' + n.nama + '</div>';
+    pasang(el, n);
+    piano.appendChild(el);
+  });
+
+  function aturHitam(){
+    document.querySelectorAll('.black').forEach(e => e.remove());
+    let lebar = piano.getBoundingClientRect().width;
+    let lebarPutih = lebar / putih.length;
+    notes.forEach(n => {
+      if (!n.hitam) return;
+      let idx = posisiPutih[n.midi - 1];
+      if (idx === undefined) return;
+      let el = document.createElement('div');
+      el.className = 'black';
+      let w = Math.min(28, lebar * 0.032);
+      el.style.width = w + 'px';
+      el.style.left = ((idx + 1) * lebarPutih - w / 2) + 'px';
+      pasang(el, n);
+      piano.appendChild(el);
+    });
+  }
+  aturHitam();
+  window.addEventListener('resize', aturHitam);
+  window.addEventListener('orientationchange', () => setTimeout(aturHitam, 300));
+
+  function pasang(el, note){
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch(err){}
+      pointerMap[e.pointerId] = note.midi;
+      bunyi(note, el);
+    });
+    let lepas = e => {
+      let midi = pointerMap[e.pointerId];
+      if (midi !== undefined){
+        berhenti(midi);
+        delete pointerMap[e.pointerId];
+      }
+    };
+    el.addEventListener('pointerup', lepas);
+    el.addEventListener('pointercancel', lepas);
+    el.addEventListener('lostpointercapture', lepas);
+    el.addEventListener('pointerenter', e => {
+      if (e.buttons > 0 && pointerMap[e.pointerId] !== note.midi){
+        let lama = pointerMap[e.pointerId];
+        if (lama !== undefined) berhenti(lama);
+        pointerMap[e.pointerId] = note.midi;
+        bunyi(note, el);
+      }
+    });
+  }
+
+  function init(){
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    let delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.08;
+    let fb = ctx.createGain(); fb.gain.value = 0.18;
+    let wet = ctx.createGain(); wet.gain.value = 0.25;
+    master.connect(ctx.destination);
+    master.connect(delay);
+    delay.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(ctx.destination);
+  }
+
+  function noise(){
+    let buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    let d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    let s = ctx.createBufferSource();
+    s.buffer = buf; s.loop = true;
+    return s;
+  }
+
+  function bunyi(note, el){
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    if (aktif[note.midi]) return;
+    let t = ctx.currentTime;
+    let f = note.freq;
+    let list = [];
+
+    let o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.setValueAtTime(f, t);
+    let lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f * 4;
+    let g1 = ctx.createGain(); g1.gain.setValueAtTime(0.16, t);
+    o1.connect(lp); lp.connect(g1); g1.connect(master); o1.start(t); list.push(o1);
+
+    let o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.setValueAtTime(f, t);
+    let lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = f * 2;
+    let g2 = ctx.createGain(); g2.gain.setValueAtTime(0.05, t);
+    o2.connect(lp2); lp2.connect(g2); g2.connect(master); o2.start(t); list.push(o2);
+
+    let o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.setValueAtTime(f * 2, t);
+    let g3 = ctx.createGain(); g3.gain.setValueAtTime(0.04, t);
+    o3.connect(g3); g3.connect(master); o3.start(t); list.push(o3);
+
+    let napas = noise();
+    let bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 1.5;
+    let gNapas = ctx.createGain(); gNapas.gain.setValueAtTime(0.015, t);
+    napas.connect(bp); bp.connect(gNapas); gNapas.connect(master); napas.start(t); list.push(napas);
+
+    let lfo = ctx.createOscillator(); lfo.frequency.value = 5.5;
+    let lg = ctx.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.008, t + 0.4);
+    lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+    lfo.start(t); list.push(lfo);
+
+    el.classList.add('playing');
+    aktif[note.midi] = { list, gains: [g1, g2, g3, gNapas], el };
+  }
+
+  function berhenti(midi){
+    let d = aktif[midi];
+    if (!d) return;
+    let t = ctx.currentTime;
+    d.gains.forEach(g => {
+      try {
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(0, t + 0.12);
+      } catch(e){}
+    });
+    d.list.forEach(n => { try { n.stop(t + 0.15); } catch(e){} });
+    d.el.classList.remove('playing');
+    delete aktif[midi];
+  }
+</script>
+</body>
+</html>
